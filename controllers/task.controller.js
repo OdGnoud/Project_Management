@@ -49,8 +49,8 @@ const loadProject = async (projectId, resp) => {
     resp.status(400).json({ message: "Project ID không hợp lệ" });
     return null;
   }
-
-  const project = await Project.findById(projectId).select("members");
+  // tìm project theo id và chỉ lấy trường members
+  const project = await Project.findById(projectId).select("members"); // select chỉ lấy trường members
   if (!project) {
     resp.status(404).json({ message: "Không tìm thấy Project" });
     return null;
@@ -228,14 +228,14 @@ const create = async (req, resp) => {
     const {
       title,
       description,
-      project: projectId,
+      project: projectId, // đổi tên biến project thành projectId
       createdBy,
       assignee,
       status,
       priority,
       deadline,
       order,
-    } = req.body ?? {};
+    } = req.body;
     const project = await loadProject(projectId, resp);
     if (!project) return;
 
@@ -279,8 +279,8 @@ const detail = async (req, resp) => {
     if (!task) return;
     await task.populate([
       { path: "project", select: "name status" },
-      { path: "assignee", select: "name email avatar" },
-      { path: "createdBy", select: "name email avatar" },
+      { path: "assignee", select: "name email" },
+      { path: "createdBy", select: "name email" },
     ]);
     return resp.status(200).json(task);
   } catch (error) {
@@ -294,7 +294,7 @@ const update = async (req, resp) => {
     const task = await loadTask(req, resp);
     if (!task) return;
 
-    const updates = req.body ?? {};
+    const updates = req.body;
     const allowedFields = [
       "title",
       "description",
@@ -304,16 +304,17 @@ const update = async (req, resp) => {
       "deadline",
       "order",
     ];
-    const fields = Object.keys(updates);
+    const fields = Object.keys(updates); // object.keys lấy tất cả các trường được gửi lên
     if (
       !fields.length ||
       fields.some((field) => !allowedFields.includes(field))
     ) {
       return resp
         .status(400)
-        .json({ message: `Chỉ được cập nhật: ${allowedFields.join(", ")}` });
+        .json({ message: `Chỉ được cập nhật các trường dữ liệu cho phép` });
     }
 
+    // hasOwn kiểm tra xem object có thuộc tính cần hay không
     if (Object.hasOwn(updates, "assignee") && updates.assignee != null) {
       const project = await loadProject(String(task.project), resp);
       if (
@@ -323,7 +324,7 @@ const update = async (req, resp) => {
         return;
     }
 
-    Object.assign(task, updates);
+    Object.assign(task, updates); // sao chép các trường dữ liệu từ updates sang task
     await task.save();
     return resp.status(200).json(task);
   } catch (error) {
@@ -348,7 +349,7 @@ const assign = async (req, resp) => {
   try {
     const task = await loadTask(req, resp);
     if (!task) return;
-    const { assignee } = req.body ?? {};
+    const { assignee } = req.body;
     if (assignee === undefined) {
       return resp
         .status(400)
@@ -372,11 +373,9 @@ const updateStatus = async (req, resp) => {
   try {
     const task = await loadTask(req, resp);
     if (!task) return;
-    const { status } = req.body ?? {};
+    const { status } = req.body;
     if (!STATUSES.includes(status)) {
-      return resp
-        .status(400)
-        .json({ message: `Status phải thuộc: ${STATUSES.join(", ")}` });
+      return resp.status(400).json({ message: `Status không hợp lệ` });
     }
     task.status = status;
     await task.save();
@@ -391,11 +390,9 @@ const updatePriority = async (req, resp) => {
   try {
     const task = await loadTask(req, resp);
     if (!task) return;
-    const { priority } = req.body ?? {};
+    const { priority } = req.body;
     if (!PRIORITIES.includes(priority)) {
-      return resp
-        .status(400)
-        .json({ message: `Priority phải thuộc: ${PRIORITIES.join(", ")}` });
+      return resp.status(400).json({ message: `Priority không hợp lệ` });
     }
     task.priority = priority;
     await task.save();
@@ -410,7 +407,7 @@ const updateDeadline = async (req, resp) => {
   try {
     const task = await loadTask(req, resp);
     if (!task) return;
-    const { deadline } = req.body ?? {};
+    const { deadline } = req.body;
     if (
       deadline !== null &&
       (typeof deadline !== "string" ||
