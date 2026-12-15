@@ -9,11 +9,13 @@ const {
     updateStatus,
     updatePriority,
     updateDeadline,
+    options,
 } = require('../controllers/task.controller');
 
 const router = express.Router();
 
 router.get('/', list);
+router.get('/options', options);
 router.post('/', create);
 router.get('/:id', detail);
 router.patch('/:id', update);

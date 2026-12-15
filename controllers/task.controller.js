@@ -173,6 +173,9 @@ const list = async (req, resp) => {
             .status(400)
             .json({ message: "deadlineTo không phải ngày hợp lệ" });
         }
+        if (/^\d{4}-\d{2}-\d{2}$/.test(deadlineTo)) {
+          to.setUTCHours(23, 59, 59, 999);
+        }
         deadlineFilter.$lte = to;
       }
       if (
@@ -425,7 +428,24 @@ const updateDeadline = async (req, resp) => {
   }
 };
 
+const options = async (req, resp) => {
+  try {
+    const [projects, users] = await Promise.all([
+      Project.find()
+        .select("name members")
+        .populate("members.user", "name email")
+        .sort({ name: 1 }),
+      User.find().select("name email").sort({ name: 1 }),
+    ]);
+
+    return resp.status(200).json({ projects, users });
+  } catch (error) {
+    return sendError(resp, error);
+  }
+};
+
 module.exports = {
+  list,
   create,
   detail,
   update,
@@ -434,4 +454,5 @@ module.exports = {
   updateStatus,
   updatePriority,
   updateDeadline,
+  options,
 };
