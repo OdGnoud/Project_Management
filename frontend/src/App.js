@@ -7,6 +7,17 @@ import {
   Modal,
   Table,
 } from 'react-bootstrap';
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import {
+  AccountNavigation,
+  AdminUsersPage,
+  ChangePasswordPage,
+  LoginPage,
+  ProfilePage,
+  RegisterPage,
+  RequireAuth,
+} from './AuthPages';
+import { AuthProvider, useAuth } from './auth';
 
 const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:9999/api';
 const statuses = ['planning', 'in_progress', 'on_hold', 'completed', 'cancelled'];
@@ -35,12 +46,7 @@ async function request(path, options = {}) {
   return result;
 }
 
-function App() {
-  const [token, setToken] = useState(localStorage.getItem('projectToken'));
-  const [user, setUser] = useState(() => {
-    const savedUser = localStorage.getItem('projectUser');
-    return savedUser ? JSON.parse(savedUser) : null;
-  });
+function ProjectsPage({ token, user }) {
   const [projects, setProjects] = useState([]);
   const [selectedProject, setSelectedProject] = useState(null);
   const [members, setMembers] = useState([]);
@@ -48,8 +54,6 @@ function App() {
   const [pagination, setPagination] = useState({ page: 1, pages: 0 });
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [memberEmail, setMemberEmail] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [showDetails, setShowDetails] = useState(false);
@@ -82,32 +86,6 @@ function App() {
 
   const updateForm = (event) => {
     setForm({ ...form, [event.target.name]: event.target.value });
-  };
-
-  const handleLogin = async (event) => {
-    event.preventDefault();
-    try {
-      const result = await request('/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ email, password }),
-      });
-      localStorage.setItem('projectToken', result.token);
-      localStorage.setItem('projectUser', JSON.stringify(result.user));
-      setToken(result.token);
-      setUser(result.user);
-      setError('');
-    } catch (requestError) {
-      setError(requestError.message);
-    }
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem('projectToken');
-    localStorage.removeItem('projectUser');
-    setToken(null);
-    setUser(null);
-    setProjects([]);
-    setSelectedProject(null);
   };
 
   const clearForm = () => {
@@ -218,36 +196,6 @@ function App() {
     }
   };
 
-  if (!token) {
-    return (
-      <Container className="py-4" style={{ maxWidth: 480 }}>
-        <h1 className="mb-3">Đăng nhập</h1>
-        {error && <Alert variant="danger">{error}</Alert>}
-        <Form onSubmit={handleLogin}>
-          <Form.Group className="mb-3">
-            <Form.Label>Email</Form.Label>
-            <Form.Control
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-            />
-          </Form.Group>
-          <Form.Group className="mb-3">
-            <Form.Label>Mật khẩu</Form.Label>
-            <Form.Control
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
-          </Form.Group>
-          <Button type="submit">Đăng nhập</Button>
-        </Form>
-      </Container>
-    );
-  }
-
   return (
     <Container className="py-4">
       <div className="d-flex justify-content-between align-items-center mb-3">
@@ -255,7 +203,6 @@ function App() {
           <h1 className="mb-1">Projects</h1>
           <div>{user?.name} ({user?.role})</div>
         </div>
-        <Button variant="outline-secondary" onClick={handleLogout}>Đăng xuất</Button>
       </div>
       {error && <Alert variant="danger" dismissible onClose={() => setError('')}>{error}</Alert>}
       {message && <Alert variant="success" dismissible onClose={() => setMessage('')}>{message}</Alert>}
@@ -431,6 +378,48 @@ function App() {
         </Modal.Footer>
       </Modal>
     </Container>
+  );
+}
+
+function AuthenticatedLayout() {
+  return (
+    <>
+      <AccountNavigation />
+      <Outlet />
+    </>
+  );
+}
+
+function ProjectRoute() {
+  const { token, user } = useAuth();
+  return <ProjectsPage token={token} user={user} />;
+}
+
+function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route element={<RequireAuth />}>
+        <Route element={<AuthenticatedLayout />}>
+          <Route path="/" element={<ProjectRoute />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/change-password" element={<ChangePasswordPage />} />
+          <Route element={<RequireAuth admin />}>
+            <Route path="/admin/users" element={<AdminUsersPage />} />
+          </Route>
+        </Route>
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <AppRoutes />
+    </AuthProvider>
   );
 }
 
