@@ -20,7 +20,11 @@ router.get("/health", (req, res) => {
 
 router.use("/tasks", require("./task.routes"));
 router.use("/auth", require("./auth.routes"));
+router.use("/users", require("./user.routes"));
 router.use("/projects", require("./project.routes"));
+router.use("/comments", require("./comment.route"));
+router.use("/activities", require("./activity.route"));
+router.use("/dashboard", require("./dashboard.route"));
 
 router.use((error, req, res, next) => {
   if (res.headersSent) {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Container, Form, Table } from 'react-bootstrap';
-import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { apiRequest, useAuth } from './auth';
 
 function AuthLayout({ title, children }) {
@@ -435,9 +435,14 @@ export function AccountNavigation() {
   return (
     <>
       {error && <Alert variant="danger" className="m-2">{error}</Alert>}
-      <div className="container d-flex align-items-center gap-3 py-2 border-bottom">
-        <span className="me-auto">{user?.name} ({user?.role})</span>
+      <div className="container d-flex flex-wrap align-items-center gap-3 py-2 border-bottom">
+        <span className="me-auto fw-medium">{user?.name} ({user?.role})</span>
         <Link to="/">Projects</Link>
+        <Link to="/dashboard">Dashboard</Link>
+        <Link to="/collaboration">Collaboration</Link>
+        {(user?.role === 'manager' || user?.role === 'admin') && (
+          <Link to="/tasks/board">Kanban Board</Link>
+        )}
         <Link to="/profile">Hồ sơ</Link>
         <Link to="/change-password">Đổi mật khẩu</Link>
         {user?.role === 'admin' && <Link to="/admin/users">Quản lý User</Link>}

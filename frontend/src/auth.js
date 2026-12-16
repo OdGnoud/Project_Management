@@ -15,7 +15,7 @@ export async function apiRequest(path, options = {}) {
   });
   const result = await response.json();
   if (!response.ok) {
-    const error = new Error(result.error || 'Yêu cầu không thành công');
+    const error = new Error(result.error || result.message || 'Yêu cầu không thành công');
     error.status = response.status;
     throw error;
   }

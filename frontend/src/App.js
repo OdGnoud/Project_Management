@@ -1,26 +1,35 @@
 import { useCallback, useEffect, useState } from "react";
-
 import {
   BrowserRouter,
   Link,
   Navigate,
+  Outlet,
   Route,
   Routes,
-  useNavigate,
   useLocation,
+  useNavigate,
 } from "react-router";
-
 import { Alert, Button, Container, Form, Modal, Table } from "react-bootstrap";
 
+import { AuthProvider, apiRequest, useAuth } from "./auth";
+import {
+  AccountNavigation,
+  AdminUsersPage,
+  ChangePasswordPage,
+  LoginPage,
+  ProfilePage,
+  RegisterPage,
+  RequireAuth,
+} from "./AuthPages";
+import AppLayout from "./components/AppLayout";
 import TaskDetailModal from "./components/TaskDetailModal";
 import TaskFormModal from "./components/TaskFormModal";
-import AppLayout from "./components/AppLayout";
+import DashboardPage from "./pages/DashboardPage";
 import TaskBoardPage from "./pages/TaskBoardPage";
+import TaskCollaborationPage from "./pages/TaskCollaborationPage";
 import TaskListPage from "./pages/TaskListPage";
 
 import "./App.css";
-
-const API_URL = process.env.REACT_APP_API_URL || "http://localhost:9999/api";
 
 const statuses = [
   "planning",
@@ -38,193 +47,42 @@ const statusNames = {
   cancelled: "Cancelled",
 };
 
-function App() {
-  return (
-    <BrowserRouter>
-      <TaskRoutes />
-    </BrowserRouter>
-  );
-}
-
-function RequireAuth({ children }) {
-  const token = localStorage.getItem("projectToken");
-  let role = "";
-  try {
-    role =
-      JSON.parse(localStorage.getItem("projectUser") || "null")?.role || "";
-  } catch (error) {
+function RequireTaskRole() {
+  const { user } = useAuth();
+  if (!user || !["manager", "admin"].includes(user.role)) {
     return <Navigate to="/" replace />;
   }
-
-  if (!token || !["manager", "admin"].includes(role)) {
-    return <Navigate to="/" replace />;
-  }
-
-  return children;
+  return <Outlet />;
 }
 
-// ==========================================
-// 3. ROUTES PROJECT + TASK
-// ==========================================
-
-function TaskRoutes() {
-  const location = useLocation();
-
-  const backgroundLocation = location.state?.backgroundLocation;
-
-  return (
-    <>
-      <Routes location={backgroundLocation || location}>
-        {/* PROJECT MANAGEMENT */}
-        <Route path="/" element={<ProjectApp />} />
-
-        {/* TASK MANAGEMENT */}
-        <Route
-          element={
-            <RequireAuth>
-              <AppLayout />
-            </RequireAuth>
-          }
-        >
-          <Route path="/tasks/board" element={<TaskBoardPage />} />
-          <Route path="/tasks" element={<TaskListPage />} />
-          <Route path="/tasks/new" element={<TaskFormModal />} />
-          <Route path="/tasks/:id" element={<TaskDetailModal />} />
-          <Route path="/tasks/:id/edit" element={<TaskFormModal />} />
-        </Route>
-
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-
-      {/* MODAL HIỂN THỊ TRÊN TRANG NỀN */}
-      {backgroundLocation && (
-        <Routes>
-          <Route
-            path="/tasks/new"
-            element={
-              <RequireAuth>
-                <TaskFormModal />
-              </RequireAuth>
-            }
-          />
-
-          <Route
-            path="/tasks/:id"
-            element={
-              <RequireAuth>
-                <TaskDetailModal />
-              </RequireAuth>
-            }
-          />
-
-          <Route
-            path="/tasks/:id/edit"
-            element={
-              <RequireAuth>
-                <TaskFormModal />
-              </RequireAuth>
-            }
-          />
-        </Routes>
-      )}
-    </>
-  );
-}
-
-// ==========================================
-// 4. API PROJECT
-// ==========================================
-
-async function request(path, options = {}) {
-  const token = localStorage.getItem("projectToken");
-
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-
-    headers: {
-      "Content-Type": "application/json",
-
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-
-      ...options.headers,
-    },
-  });
-
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw new Error(result.error || "Yêu cầu không thành công");
-  }
-
-  return result;
-}
-
-// ==========================================
-// 5. PROJECT MANAGEMENT
-// GIỮ NGUYÊN LOGIC TỪ MAIN
-// ==========================================
-
-function ProjectApp() {
+function ProjectsPage({ token, user }) {
   const navigate = useNavigate();
-  const [token, setToken] = useState(localStorage.getItem("projectToken"));
-
-  const [user, setUser] = useState(() => {
-    const savedUser = localStorage.getItem("projectUser");
-
-    return savedUser ? JSON.parse(savedUser) : null;
-  });
-
   const [projects, setProjects] = useState([]);
   const [selectedProject, setSelectedProject] = useState(null);
-
   const [members, setMembers] = useState([]);
   const [availableMembers, setAvailableMembers] = useState([]);
-
-  const [pagination, setPagination] = useState({
-    page: 1,
-    pages: 0,
-  });
-
+  const [pagination, setPagination] = useState({ page: 1, pages: 0 });
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
-
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-
   const [memberEmail, setMemberEmail] = useState("");
-
   const [editingId, setEditingId] = useState(null);
   const [showDetails, setShowDetails] = useState(false);
-
   const [form, setForm] = useState({
     name: "",
     description: "",
     startDate: "",
     endDate: "",
   });
-
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  // LOAD PROJECTS
-
   const loadProjects = useCallback(async (page, searchValue, statusValue) => {
     try {
-      const query = new URLSearchParams({
-        page,
-        limit: 5,
-      });
+      const query = new URLSearchParams({ page, limit: 5 });
+      if (searchValue.trim()) query.set("search", searchValue.trim());
+      if (statusValue) query.set("status", statusValue);
 
-      if (searchValue.trim()) {
-        query.set("search", searchValue.trim());
-      }
-
-      if (statusValue) {
-        query.set("status", statusValue);
-      }
-
-      const result = await request(`/projects?${query.toString()}`);
-
+      const result = await apiRequest(`/projects?${query.toString()}`);
       setProjects(result.data);
       setPagination(result.pagination);
       setError("");
@@ -239,75 +97,23 @@ function ProjectApp() {
     }
   }, [token, loadProjects]);
 
-  // UPDATE FORM
-
   const updateForm = (event) => {
-    setForm({
-      ...form,
-      [event.target.name]: event.target.value,
-    });
+    setForm({ ...form, [event.target.name]: event.target.value });
   };
-
-  // LOGIN
-
-  const handleLogin = async (event) => {
-    event.preventDefault();
-
-    try {
-      const result = await request("/auth/login", {
-        method: "POST",
-        body: JSON.stringify({ email, password }),
-      });
-
-      localStorage.setItem("projectToken", result.token);
-
-      localStorage.setItem("projectUser", JSON.stringify(result.user));
-
-      setToken(result.token);
-      setUser(result.user);
-      setError("");
-    } catch (requestError) {
-      setError(requestError.message);
-    }
-  };
-
-  // LOGOUT
-
-  const handleLogout = () => {
-    localStorage.removeItem("projectToken");
-    localStorage.removeItem("projectUser");
-
-    setToken(null);
-    setUser(null);
-
-    setProjects([]);
-    setSelectedProject(null);
-  };
-
-  // CLEAR FORM
 
   const clearForm = () => {
-    setForm({
-      name: "",
-      description: "",
-      startDate: "",
-      endDate: "",
-    });
-
+    setForm({ name: "", description: "", startDate: "", endDate: "" });
     setEditingId(null);
   };
 
-  // CREATE / UPDATE PROJECT
-
   const handleSaveProject = async (event) => {
     event.preventDefault();
-
     try {
       const isEditing = Boolean(editingId);
-      const result = await request(
+      const result = await apiRequest(
         isEditing ? `/projects/${editingId}` : "/projects",
         {
-          method: editingId ? "PUT" : "POST",
+          method: isEditing ? "PUT" : "POST",
           body: JSON.stringify(form),
         },
       );
@@ -320,24 +126,20 @@ function ProjectApp() {
       }
 
       setMessage(isEditing ? "Đã cập nhật Project" : "Đã tạo Project");
-
       await loadProjects(1, search, statusFilter);
     } catch (requestError) {
       setError(requestError.message);
     }
   };
 
-  // OPEN PROJECT
-
   const openProject = async (projectId) => {
     try {
       const requests = [
-        request(`/projects/${projectId}`),
-        request(`/projects/${projectId}/members`),
+        apiRequest(`/projects/${projectId}`),
+        apiRequest(`/projects/${projectId}/members`),
       ];
-
       if (user?.role === "manager") {
-        requests.push(request(`/projects/${projectId}/available-members`));
+        requests.push(apiRequest(`/projects/${projectId}/available-members`));
       }
 
       const [projectResult, membersResult, availableResult] =
@@ -345,9 +147,7 @@ function ProjectApp() {
 
       setSelectedProject(projectResult.data);
       setMembers(membersResult.data);
-
       setAvailableMembers(availableResult?.data || []);
-
       setMemberEmail("");
       setShowDetails(true);
       setError("");
@@ -356,84 +156,63 @@ function ProjectApp() {
     }
   };
 
-  // EDIT PROJECT
-
   const handleEdit = (project) => {
     setEditingId(project._id);
-
     setForm({
       name: project.name,
       description: project.description || "",
-
       startDate: project.startDate ? project.startDate.slice(0, 10) : "",
-
       endDate: project.endDate ? project.endDate.slice(0, 10) : "",
     });
   };
 
-  // DELETE PROJECT
-
   const handleDelete = async (projectId) => {
-    if (!window.confirm("Bạn có chắc muốn xóa Project này?")) {
-      return;
-    }
-
+    if (!window.confirm("Bạn có chắc muốn xóa Project này?")) return;
     try {
-      await request(`/projects/${projectId}`, {
-        method: "DELETE",
-      });
-
+      await apiRequest(`/projects/${projectId}`, { method: "DELETE" });
       if (selectedProject?._id === projectId) {
         setShowDetails(false);
       }
-
       setMessage("Đã xóa Project");
-
       await loadProjects(pagination.page, search, statusFilter);
     } catch (requestError) {
       setError(requestError.message);
     }
   };
-
-  // CHANGE PROJECT STATUS
 
   const handleStatusChange = async (status) => {
     try {
-      const result = await request(`/projects/${selectedProject._id}/status`, {
-        method: "PATCH",
-        body: JSON.stringify({ status }),
-      });
-
+      const result = await apiRequest(
+        `/projects/${selectedProject._id}/status`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ status }),
+        },
+      );
       setSelectedProject(result.data);
       setMessage("Đã cập nhật trạng thái");
-
       await loadProjects(pagination.page, search, statusFilter);
     } catch (requestError) {
       setError(requestError.message);
     }
   };
 
-  // ADD MEMBER
-
   const handleAddMember = async (event) => {
     event.preventDefault();
-
     try {
-      const result = await request(`/projects/${selectedProject._id}/members`, {
-        method: "POST",
-        body: JSON.stringify({
-          email: memberEmail,
-        }),
-      });
-
+      const result = await apiRequest(
+        `/projects/${selectedProject._id}/members`,
+        {
+          method: "POST",
+          body: JSON.stringify({ email: memberEmail }),
+        },
+      );
       setMembers(result.data);
 
-      const availableResult = await request(
+      const availableResult = await apiRequest(
         `/projects/${selectedProject._id}/available-members`,
       );
-
       setAvailableMembers(availableResult.data);
-
       setMemberEmail("");
       setMessage("Đã thêm thành viên");
     } catch (requestError) {
@@ -441,118 +220,58 @@ function ProjectApp() {
     }
   };
 
-  // REMOVE MEMBER
-
   const handleRemoveMember = async (userId) => {
     try {
-      await request(`/projects/${selectedProject._id}/members/${userId}`, {
-        method: "DELETE",
-      });
-
+      await apiRequest(
+        `/projects/${selectedProject._id}/members/${userId}`,
+        { method: "DELETE" },
+      );
       setMembers(members.filter((member) => member.user._id !== userId));
 
-      const availableResult = await request(
+      const availableResult = await apiRequest(
         `/projects/${selectedProject._id}/available-members`,
       );
-
       setAvailableMembers(availableResult.data);
-
       setMessage("Đã xóa thành viên");
     } catch (requestError) {
       setError(requestError.message);
     }
   };
 
-  // ==========================================
-  // 6. LOGIN UI
-  // ==========================================
-
-  if (!token) {
-    return (
-      <Container className="py-4" style={{ maxWidth: 480 }}>
-        <h1 className="mb-3">Đăng nhập</h1>
-
-        {error && <Alert variant="danger">{error}</Alert>}
-
-        <Form onSubmit={handleLogin}>
-          <Form.Group className="mb-3">
-            <Form.Label>Email</Form.Label>
-
-            <Form.Control
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              required
-            />
-          </Form.Group>
-
-          <Form.Group className="mb-3">
-            <Form.Label>Mật khẩu</Form.Label>
-
-            <Form.Control
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-            />
-          </Form.Group>
-
-          <Button type="submit">Đăng nhập</Button>
-        </Form>
-      </Container>
-    );
-  }
-
-  // ==========================================
-  // 7. PROJECT UI
-  // ==========================================
-
   return (
     <Container className="py-4">
-      {/* HEADER */}
-
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <div>
-          <h1 className="mb-1">Projects</h1>
-          <div>
-            {user?.name} ({user?.role})
-          </div>
+      <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h1 className="mb-0">Projects</h1>
+        <div className="d-flex flex-wrap gap-2">
+          <Button as={Link} to="/dashboard" variant="outline-primary" size="sm">
+            Dashboard Thống Kê
+          </Button>
+          <Button
+            as={Link}
+            to="/collaboration"
+            variant="outline-primary"
+            size="sm"
+          >
+            Collaboration
+          </Button>
+          {["manager", "admin"].includes(user?.role) && (
+            <Button as={Link} to="/tasks/board" variant="primary" size="sm">
+              Kanban Board
+            </Button>
+          )}
         </div>
-
-        <Button variant="outline-secondary" onClick={handleLogout}>
-          Đăng xuất
-        </Button>
       </div>
-
-      {/* CHUYỂN MODULE */}
-
-      <div className="d-flex gap-2 mb-4">
-        <Button as={Link} to="/" variant="primary">
-          Project Management
-        </Button>
-
-        <Button as={Link} to="/tasks/board" variant="outline-primary">
-          Kanban Board
-        </Button>
-      </div>
-
-      {/* ERROR */}
 
       {error && (
         <Alert variant="danger" dismissible onClose={() => setError("")}>
           {error}
         </Alert>
       )}
-
-      {/* MESSAGE */}
-
       {message && (
         <Alert variant="success" dismissible onClose={() => setMessage("")}>
           {message}
         </Alert>
       )}
-
-      {/* CREATE / EDIT PROJECT */}
 
       {user?.role === "manager" && (
         <Form onSubmit={handleSaveProject} className="border rounded p-3 mb-4">
@@ -562,7 +281,6 @@ function ProjectApp() {
 
           <Form.Group className="mb-2">
             <Form.Label>Tên Project</Form.Label>
-
             <Form.Control
               name="name"
               value={form.name}
@@ -573,7 +291,6 @@ function ProjectApp() {
 
           <Form.Group className="mb-2">
             <Form.Label>Mô tả</Form.Label>
-
             <Form.Control
               as="textarea"
               name="description"
@@ -585,7 +302,6 @@ function ProjectApp() {
           <div className="row">
             <Form.Group className="col-md-6 mb-2">
               <Form.Label>Ngày bắt đầu</Form.Label>
-
               <Form.Control
                 type="date"
                 name="startDate"
@@ -593,10 +309,8 @@ function ProjectApp() {
                 onChange={updateForm}
               />
             </Form.Group>
-
             <Form.Group className="col-md-6 mb-2">
               <Form.Label>Ngày kết thúc</Form.Label>
-
               <Form.Control
                 type="date"
                 name="endDate"
@@ -609,7 +323,6 @@ function ProjectApp() {
           <Button type="submit" className="me-2">
             {editingId ? "Lưu thay đổi" : "Tạo Project"}
           </Button>
-
           {editingId && (
             <Button variant="secondary" onClick={clearForm}>
               Hủy
@@ -617,8 +330,6 @@ function ProjectApp() {
           )}
         </Form>
       )}
-
-      {/* SEARCH / FILTER */}
 
       <div className="d-flex gap-2 mb-3">
         <Form.Control
@@ -631,30 +342,24 @@ function ProjectApp() {
             }
           }}
         />
-
         <Form.Select
           value={statusFilter}
           onChange={(event) => {
             setStatusFilter(event.target.value);
-
             loadProjects(1, search, event.target.value);
           }}
         >
           <option value="">Tất cả trạng thái</option>
-
           {statuses.map((status) => (
             <option key={status} value={status}>
               {statusNames[status]}
             </option>
           ))}
         </Form.Select>
-
         <Button onClick={() => loadProjects(1, search, statusFilter)}>
           Tìm
         </Button>
       </div>
-
-      {/* PROJECT TABLE */}
 
       <Table bordered responsive>
         <thead>
@@ -665,16 +370,12 @@ function ProjectApp() {
             <th>Thao tác</th>
           </tr>
         </thead>
-
         <tbody>
           {projects.map((project) => (
             <tr key={project._id}>
               <td>{project.name}</td>
-
               <td>{statusNames[project.status]}</td>
-
               <td>{project.manager?.name || "-"}</td>
-
               <td className="text-nowrap">
                 <Button
                   size="sm"
@@ -684,7 +385,6 @@ function ProjectApp() {
                 >
                   Chi tiết
                 </Button>
-
                 {user?.role === "manager" && (
                   <>
                     <Button
@@ -695,7 +395,6 @@ function ProjectApp() {
                     >
                       Sửa
                     </Button>
-
                     <Button
                       size="sm"
                       variant="outline-danger"
@@ -708,18 +407,15 @@ function ProjectApp() {
               </td>
             </tr>
           ))}
-
           {!projects.length && (
             <tr>
-              <td colSpan="4" className="text-center">
+              <td colSpan={4} className="text-center">
                 Không có Project
               </td>
             </tr>
           )}
         </tbody>
       </Table>
-
-      {/* PAGINATION */}
 
       <div className="d-flex align-items-center gap-2">
         <Button
@@ -732,11 +428,9 @@ function ProjectApp() {
         >
           Trang trước
         </Button>
-
         <span>
           Trang {pagination.page} / {pagination.pages || 1}
         </span>
-
         <Button
           size="sm"
           variant="outline-secondary"
@@ -749,21 +443,15 @@ function ProjectApp() {
         </Button>
       </div>
 
-      {/* PROJECT DETAILS MODAL */}
-
       <Modal show={showDetails} onHide={() => setShowDetails(false)} size="lg">
         <Modal.Header closeButton>
           <Modal.Title>{selectedProject?.name}</Modal.Title>
         </Modal.Header>
-
         <Modal.Body>
           {selectedProject && (
             <>
               <p>{selectedProject.description || "Không có mô tả"}</p>
-
               <p>Manager: {selectedProject.manager?.name || "-"}</p>
-
-              {/* CHANGE STATUS */}
 
               {user?.role === "manager" && (
                 <Form.Select
@@ -779,10 +467,7 @@ function ProjectApp() {
                 </Form.Select>
               )}
 
-              {/* MEMBERS */}
-
               <h3 className="h6">Thành viên</h3>
-
               <ul>
                 {members.map((member) => (
                   <li key={member._id}>
@@ -798,11 +483,8 @@ function ProjectApp() {
                     )}
                   </li>
                 ))}
-
                 {!members.length && <li>Chưa có thành viên</li>}
               </ul>
-
-              {/* ADD MEMBER */}
 
               {user?.role === "manager" && (
                 <Form onSubmit={handleAddMember} className="d-flex gap-2">
@@ -817,7 +499,6 @@ function ProjectApp() {
                         ? "Chọn thành viên"
                         : "Không có tài khoản phù hợp"}
                     </option>
-
                     {availableMembers.map((availableMember) => (
                       <option
                         key={availableMember._id}
@@ -827,13 +508,11 @@ function ProjectApp() {
                       </option>
                     ))}
                   </Form.Select>
-
                   <Button type="submit" disabled={!availableMembers.length}>
                     Thêm thành viên
                   </Button>
                 </Form>
               )}
-
               {user?.role === "manager" && !availableMembers.length && (
                 <small className="text-muted d-block mt-2">
                   Hãy tạo tài khoản thành viên trước khi thêm vào Project.
@@ -842,7 +521,6 @@ function ProjectApp() {
             </>
           )}
         </Modal.Body>
-
         <Modal.Footer>
           <Button variant="secondary" onClick={() => setShowDetails(false)}>
             Đóng
@@ -868,30 +546,64 @@ function ProjectRoute() {
 }
 
 function AppRoutes() {
+  const location = useLocation();
+  const backgroundLocation = location.state?.backgroundLocation;
+
   return (
-    <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
-      <Route element={<RequireAuth />}>
-        <Route element={<AuthenticatedLayout />}>
-          <Route path="/" element={<ProjectRoute />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/change-password" element={<ChangePasswordPage />} />
-          <Route element={<RequireAuth admin />}>
-            <Route path="/admin/users" element={<AdminUsersPage />} />
+    <>
+      <Routes location={backgroundLocation || location}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+
+        <Route element={<RequireAuth />}>
+          <Route element={<AuthenticatedLayout />}>
+            <Route path="/" element={<ProjectRoute />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/collaboration" element={<TaskCollaborationPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/change-password" element={<ChangePasswordPage />} />
+
+            <Route element={<RequireAuth admin />}>
+              <Route path="/admin/users" element={<AdminUsersPage />} />
+            </Route>
+
+            <Route element={<RequireTaskRole />}>
+              <Route element={<AppLayout />}>
+                <Route path="/tasks/board" element={<TaskBoardPage />} />
+                <Route path="/tasks" element={<TaskListPage />} />
+                <Route path="/tasks/new" element={<TaskFormModal />} />
+                <Route path="/tasks/:id" element={<TaskDetailModal />} />
+                <Route path="/tasks/:id/edit" element={<TaskFormModal />} />
+              </Route>
+            </Route>
           </Route>
         </Route>
-      </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+
+      {backgroundLocation && (
+        <Routes>
+          <Route element={<RequireAuth />}>
+            <Route element={<RequireTaskRole />}>
+              <Route path="/tasks/new" element={<TaskFormModal />} />
+              <Route path="/tasks/:id" element={<TaskDetailModal />} />
+              <Route path="/tasks/:id/edit" element={<TaskFormModal />} />
+            </Route>
+          </Route>
+        </Routes>
+      )}
+    </>
   );
 }
 
 function App() {
   return (
-    <AuthProvider>
-      <AppRoutes />
-    </AuthProvider>
+    <BrowserRouter>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
 
