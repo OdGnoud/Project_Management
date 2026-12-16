@@ -88,14 +88,16 @@ const list = async (req, resp) => {
     if (
       typeof pageValue !== "string" ||
       !/^\d+$/.test(pageValue) ||
-      Number(pageValue) < 1
+      Number(pageValue) < 1 ||
+      !Number.isSafeInteger(Number(pageValue))
     ) {
       return resp.status(400).json({ message: "page phải là số nguyên dương" });
     }
     if (
       typeof limitValue !== "string" ||
       !/^\d+$/.test(limitValue) ||
-      Number(limitValue) < 1
+      Number(limitValue) < 1 ||
+      !Number.isSafeInteger(Number(limitValue))
     ) {
       return resp
         .status(400)
@@ -435,7 +437,7 @@ const options = async (req, resp) => {
         .select("name members")
         .populate("members.user", "name email")
         .sort({ name: 1 }),
-      User.find().select("name email").sort({ name: 1 }),
+      User.find().select("name").sort({ name: 1 }),
     ]);
 
     return resp.status(200).json({ projects, users });

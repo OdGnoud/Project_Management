@@ -113,11 +113,11 @@ h1 { margin: 6px 0 5px; color: #202f49; font: 800 27px 'Manrope', sans-serif; le
 .search-box input { width: 100%; min-width: 0; border: 0; outline: 0; color: #45536b; font-size: 10px; }
 .search-box input::placeholder { color: #a1aaba; }
 .filter-control { position: relative; }
-.filter-control select { max-width: 139px; padding: 0 14px 0 0; appearance: none; border: 0; outline: 0; background: transparent; color: #67758b; font-size: 10px; cursor: pointer; }
+.filter-control select { max-width: 139px; height: auto; min-height: 0; padding: 0 14px 0 0; appearance: none; border: 0; outline: 0; background: transparent; background-image: none; color: #67758b; font-size: 10px; line-height: 1.2; cursor: pointer; }
 .filter-control > svg:last-child { position: absolute; right: 7px; pointer-events: none; }
 .filter-control > svg:first-child { flex: 0 0 auto; }
 .date-filter { gap: 5px; padding: 0 7px; }
-.date-filter input { width: 109px; border: 0; outline: 0; color: #718097; font-size: 9px; }
+.date-filter input { width: 109px; height: auto; min-height: 0; padding: 0; border: 0; outline: 0; background: transparent; color: #718097; font-size: 9px; }
 .date-to { color: #a3adba; font-size: 9px; }
 .sort-control { margin-left: auto; }
 .sort-control select { max-width: 110px; }
@@ -142,7 +142,7 @@ h1 { margin: 6px 0 5px; color: #202f49; font: 800 27px 'Manrope', sans-serif; le
 .icon-button:hover { background: #f1f5fb; color: var(--blue); }
 .column-add { width: 22px; height: 22px; min-width: 22px; margin-left: auto; }
 .column-cards { display: grid; gap: 8px; padding-top: 7px; }
-.task-card { padding: 11px 10px 9px; border: 1px solid #e9edf3; border-radius: 7px; background: #fff; cursor: grab; box-shadow: 0 2px 4px #20365a07; transition: transform .15s, box-shadow .15s, border-color .15s; }
+.task-card { display: block; padding: 11px 10px 9px; border: 1px solid #e9edf3; border-radius: 7px; background: #fff; cursor: grab; box-shadow: 0 2px 4px #20365a07; transition: transform .15s, box-shadow .15s, border-color .15s; }
 .task-card:hover { transform: translateY(-1px); border-color: #d4e1f7; box-shadow: 0 4px 11px #20365a0e; }
 .task-card:active { cursor: grabbing; }
 .task-card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
@@ -182,16 +182,16 @@ h1 { margin: 6px 0 5px; color: #202f49; font: 800 27px 'Manrope', sans-serif; le
 .pagination button { display: grid; width: 27px; height: 27px; place-items: center; border: 1px solid #e8ecf2; border-radius: 5px; background: white; color: #75839a; }
 .pagination button:disabled { cursor: not-allowed; color: #c1c8d2; background: #fafbfc; }
 
-.modal-backdrop { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 20px; background: #1d2b4266; backdrop-filter: blur(2px); }
-.modal { width: min(100%, 560px); max-height: min(90vh, 760px); overflow-y: auto; border: 1px solid #e9edf3; border-radius: 12px; background: #fff; box-shadow: 0 20px 60px #15274430; }
-.modal-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 21px 23px 15px; }
-.modal-header h2 { margin: 5px 0 0; color: #263650; font: 700 18px 'Manrope', sans-serif; }
+.task-modal-backdrop { position: fixed; inset: 0; z-index: 1080; display: flex; align-items: center; justify-content: center; padding: 20px; background: #1d2b4266; backdrop-filter: blur(2px); }
+.task-modal { position: relative; display: block; width: min(100%, 560px); max-height: min(90vh, 760px); margin: auto; overflow-y: auto; border: 1px solid #e9edf3; border-radius: 12px; background: #fff; box-shadow: 0 20px 60px #15274430; }
+.task-modal-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 21px 23px 15px; }
+.task-modal-header h2 { margin: 5px 0 0; color: #263650; font: 700 18px 'Manrope', sans-serif; }
 .modal-subtitle { margin: 5px 0 0; color: #8a97aa; font-size: 11px; }
-.modal-content { padding: 0 23px 22px; }
-.modal-content > h3 { margin: 0 0 10px; color: #35435b; font: 700 13px 'Manrope', sans-serif; }
-.task-detail-modal { width: min(100%, 680px); }
+.task-modal-content { padding: 0 23px 22px; }
+.task-modal-content > h3 { margin: 0 0 10px; color: #35435b; font: 700 13px 'Manrope', sans-serif; }
+.task-modal.task-detail-modal { width: min(100%, 680px); }
 .task-detail-modal .detail-actions { margin-top: 20px; }
-.modal form { padding: 0 23px 21px; }
+.task-modal form { padding: 0 23px 21px; }
 .form-field { display: grid; gap: 7px; margin-bottom: 14px; color: #56647a; font-size: 10px; font-weight: 600; }
 .form-field > span b { color: #e16868; }
 .form-field input, .form-field select, .form-field textarea, .detail-meta select { width: 100%; min-height: 37px; padding: 8px 10px; border: 1px solid #e5eaf1; border-radius: 6px; outline: 0; background: white; color: #44536b; font-size: 11px; }
@@ -250,10 +250,10 @@ h1 { margin: 6px 0 5px; color: #202f49; font: 800 27px 'Manrope', sans-serif; le
   .view-switch button { padding: 7px; }
   .panel-heading h2 { font-size: 12px; }
   .filter-control select { max-width: 125px; }
-  .modal-backdrop { padding: 9px; }
-  .modal-header { padding: 17px 16px 13px; }
-  .modal form { padding: 0 16px 17px; }
-  .modal-content { padding: 0 16px 17px; }
+  .task-modal-backdrop { padding: 9px; }
+  .task-modal-header { padding: 17px 16px 13px; }
+  .task-modal form { padding: 0 16px 17px; }
+  .task-modal-content { padding: 0 16px 17px; }
 }
 
 body { font-size: 15px; }
@@ -288,9 +288,9 @@ h1 { font-size: 30px; }
 .table-task-title { font-size: 14px; }
 .task-table td small { font-size: 11px; }
 .pagination { font-size: 12px; }
-.modal-header h2 { font-size: 20px; }
+.task-modal-header h2 { font-size: 20px; }
 .modal-subtitle { font-size: 13px; }
-.modal-content > h3 { font-size: 15px; }
+.task-modal-content > h3 { font-size: 15px; }
 .form-field { font-size: 13px; }
 .form-field input, .form-field select, .form-field textarea, .detail-meta select { font-size: 13px; }
 .form-error, .form-hint { font-size: 12px; }

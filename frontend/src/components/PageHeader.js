@@ -5,13 +5,13 @@ function PageHeader({ title, subtitle, actionLabel = 'Tạo công việc' }) {
   const location = useLocation();
 
   return (
-    <div className="page-heading">
+    <div className="page-heading d-flex align-items-center justify-content-between">
       <div>
         <div className="eyebrow">TỔNG QUAN DỰ ÁN</div>
         <h1>{title}</h1>
         <p className="page-subtitle">{subtitle}</p>
       </div>
-      <Link className="primary-button" to="/tasks/new" state={{
+      <Link className="primary-button btn btn-primary" to="/tasks/new" state={{
         backgroundLocation: location,
         initialProject: new URLSearchParams(location.search).get('project') || '',
       }}><Plus size={18} />{actionLabel}</Link>

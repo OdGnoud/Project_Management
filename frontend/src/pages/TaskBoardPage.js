@@ -104,7 +104,7 @@ function TaskBoardPage() {
         title="Task Board"
         subtitle="Kéo thả công việc để cập nhật tiến độ dự án."
       />
-      <section className="tasks-panel">
+      <section className="tasks-panel card shadow-sm">
         <div className="panel-heading">
           <div>
             <h2>Bảng Kanban</h2>
@@ -126,7 +126,7 @@ function TaskBoardPage() {
           includeSort={false}
         />
         {error && (
-          <div className="error-banner" role="alert">
+          <div className="error-banner alert alert-danger" role="alert">
             <CircleAlert size={17} />
             <span>{error}</span>
             <button onClick={() => setError("")} aria-label="Đóng thông báo">
@@ -147,7 +147,7 @@ function TaskBoardPage() {
               );
               return (
                 <section
-                  className={`board-column column-${status.value}`}
+                  className={`board-column column-${status.value} col`}
                   key={status.value}
                   onDragOver={(event) => event.preventDefault()}
                   onDrop={(event) => {

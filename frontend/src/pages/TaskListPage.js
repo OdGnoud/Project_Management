@@ -66,7 +66,7 @@ function TaskListPage() {
   return (
     <section className="page-content">
       <PageHeader title="Task List" subtitle="Tìm kiếm, lọc và sắp xếp công việc trong dự án đang chọn." />
-      <section className="tasks-panel">
+      <section className="tasks-panel card shadow-sm">
         <div className="panel-heading">
           <div><h2>Danh sách công việc</h2><p>{pagination.total} công việc trong dự án này</p></div>
           <div className="view-switch">
@@ -75,17 +75,17 @@ function TaskListPage() {
           </div>
         </div>
         <TaskFilters filters={filters} onChange={changeFilter} />
-        {error && <div className="error-banner" role="alert"><CircleAlert size={17} /><span>{error}</span><button onClick={() => setError('')} aria-label="Đóng thông báo">×</button></div>}
+        {error && <div className="error-banner alert alert-danger" role="alert"><CircleAlert size={17} /><span>{error}</span><button onClick={() => setError('')} aria-label="Đóng thông báo">×</button></div>}
         {loading ? <div className="loading-state"><LoaderCircle className="spin" size={24} />Đang tải công việc...</div> : (
-          <div className="table-wrap">
-            <table className="task-table">
+          <div className="table-wrap table-responsive">
+            <table className="task-table table table-hover align-middle mb-0">
               <thead><tr><th>TÊN CÔNG VIỆC</th><th>TRẠNG THÁI</th><th>ƯU TIÊN</th><th>NGƯỜI PHỤ TRÁCH</th><th>DEADLINE</th></tr></thead>
               <tbody>
                 {tasks.map((task) => (
                   <tr key={task._id}>
                     <td><Link className="table-task-title" to={`/tasks/${task._id}`} state={{ backgroundLocation: location }}>{task.title}</Link><small>{task.project?.name || 'Chưa phân dự án'}</small></td>
-                    <td><span className={`status-badge ${task.status}`}>{STATUSES.find((item) => item.value === task.status)?.label}</span></td>
-                    <td><span className={`priority-badge ${task.priority}`}>{PRIORITIES.find((item) => item.value === task.priority)?.label}</span></td>
+                    <td><span className={`status-badge badge ${task.status}`}>{STATUSES.find((item) => item.value === task.status)?.label}</span></td>
+                    <td><span className={`priority-badge badge ${task.priority}`}>{PRIORITIES.find((item) => item.value === task.priority)?.label}</span></td>
                     <td><span className="table-assignee">{getName(task.assignee) || 'Chưa giao'}</span></td>
                     <td className="table-deadline">{formatDate(task.deadline)}</td>
                   </tr>

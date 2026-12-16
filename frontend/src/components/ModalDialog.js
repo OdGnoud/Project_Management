@@ -11,11 +11,11 @@ function ModalDialog({ title, subtitle, onClose, children, className = '' }) {
   }, [onClose]);
 
   return (
-    <div className="modal-backdrop" onMouseDown={(event) => {
+    <div className="task-modal-backdrop" onMouseDown={(event) => {
       if (event.target === event.currentTarget) onClose();
     }}>
-      <section className={`modal ${className}`} role="dialog" aria-modal="true" aria-labelledby="task-dialog-title">
-        <header className="modal-header">
+      <section className={`task-modal ${className}`} role="dialog" aria-modal="true" aria-labelledby="task-dialog-title">
+        <header className="modal-header task-modal-header">
           <div>
             <div className="modal-kicker">QUẢN LÝ CÔNG VIỆC</div>
             <h2 id="task-dialog-title">{title}</h2>

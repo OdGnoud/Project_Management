@@ -38,8 +38,8 @@ function AppLayout() {
   );
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
+    <div className="app-shell d-flex min-vh-100">
+      <aside className="sidebar d-flex flex-column bg-white border-end">
         <Link
           className="brand"
           to="/tasks/board"
@@ -53,7 +53,7 @@ function AppLayout() {
         <div className="sidebar-label">DỰ ÁN</div>
         <label className="project-picker">
           <span>Chọn dự án</span>
-          <select
+          <select className="form-select"
             aria-label="Chọn dự án"
             disabled={projectsLoading || !projects.length}
             value={selectedProjectId}
@@ -81,7 +81,7 @@ function AppLayout() {
       </aside>
 
       <main className="main-content">
-        <header className="topbar">
+        <header className="topbar d-flex align-items-center justify-content-between bg-white border-bottom">
           <div className="breadcrumb">
             <span>{selectedProject?.name || "Dự án"}</span>
             <ChevronRight size={15} />

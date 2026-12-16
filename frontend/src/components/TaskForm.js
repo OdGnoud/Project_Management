@@ -75,35 +75,35 @@ function TaskForm({ task, initialStatus = 'todo', initialProject = '', onSubmit,
       onClose={onCancel}
     >
       <form onSubmit={submit}>
-        <label className="form-field"><span>Tên công việc <b>*</b></span><input required maxLength="150" value={values.title} onChange={(event) => change('title', event.target.value)} placeholder="Ví dụ: Hoàn thiện giao diện đăng nhập" /></label>
-        <label className="form-field"><span>Mô tả</span><textarea rows="4" maxLength="2000" value={values.description} onChange={(event) => change('description', event.target.value)} placeholder="Thêm thông tin cho công việc..." /></label>
+        <label className="form-field"><span>Tên công việc <b>*</b></span><input className="form-control" required maxLength="150" value={values.title} onChange={(event) => change('title', event.target.value)} placeholder="Ví dụ: Hoàn thiện giao diện đăng nhập" /></label>
+        <label className="form-field"><span>Mô tả</span><textarea className="form-control" rows="4" maxLength="2000" value={values.description} onChange={(event) => change('description', event.target.value)} placeholder="Thêm thông tin cho công việc..." /></label>
         <div className="form-grid">
-          <label className="form-field"><span>Dự án <b>*</b></span><select required disabled={Boolean(task)} value={values.project} onChange={(event) => { change('project', event.target.value); change('assignee', ''); }}>
+          <label className="form-field"><span>Dự án <b>*</b></span><select className="form-select" required disabled={Boolean(task)} value={values.project} onChange={(event) => { change('project', event.target.value); change('assignee', ''); }}>
             <option value="">Chọn dự án</option>{projects.map((project) => <option key={project._id} value={project._id}>{project.name}</option>)}
           </select></label>
-          <label className="form-field"><span>Người tạo <b>*</b></span><select required disabled={Boolean(task)} value={values.createdBy} onChange={(event) => change('createdBy', event.target.value)}>
+          <label className="form-field"><span>Người tạo <b>*</b></span><select className="form-select" required disabled={Boolean(task)} value={values.createdBy} onChange={(event) => change('createdBy', event.target.value)}>
             <option value="">Chọn người tạo</option>{users.map((user) => <option key={user._id} value={user._id}>{user.name}</option>)}
           </select></label>
         </div>
         <div className="form-grid">
-          <label className="form-field"><span>Người phụ trách</span><select value={values.assignee} onChange={(event) => change('assignee', event.target.value)}>
+          <label className="form-field"><span>Người phụ trách</span><select className="form-select" value={values.assignee} onChange={(event) => change('assignee', event.target.value)}>
             <option value="">Chưa giao</option>{members.map((member) => <option key={member._id} value={member._id}>{member.name}</option>)}
           </select></label>
-          <label className="form-field"><span>Hạn hoàn thành</span><input type="date" value={values.deadline} onChange={(event) => change('deadline', event.target.value)} /></label>
+          <label className="form-field"><span>Hạn hoàn thành</span><input className="form-control" type="date" value={values.deadline} onChange={(event) => change('deadline', event.target.value)} /></label>
         </div>
         <div className="form-grid">
-          <label className="form-field"><span>Trạng thái</span><select value={values.status} onChange={(event) => change('status', event.target.value)}>
+          <label className="form-field"><span>Trạng thái</span><select className="form-select" value={values.status} onChange={(event) => change('status', event.target.value)}>
             {STATUSES.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
           </select></label>
-          <label className="form-field"><span>Độ ưu tiên</span><select value={values.priority} onChange={(event) => change('priority', event.target.value)}>
+          <label className="form-field"><span>Độ ưu tiên</span><select className="form-select" value={values.priority} onChange={(event) => change('priority', event.target.value)}>
             {PRIORITIES.map((priority) => <option key={priority.value} value={priority.value}>{priority.label}</option>)}
           </select></label>
         </div>
         {error && <div className="form-error" role="alert">{error}</div>}
         {!optionsLoading && (!projects.length || !users.length) && <p className="form-hint">Cần có ít nhất một dự án và một người dùng để tạo công việc.</p>}
         <div className="modal-actions">
-          <button type="button" className="secondary-button" onClick={onCancel}>Hủy</button>
-          <button type="submit" className="primary-button" disabled={saving || optionsLoading || !projects.length || !users.length}>
+          <button type="button" className="secondary-button btn btn-outline-secondary" onClick={onCancel}>Hủy</button>
+          <button type="submit" className="primary-button btn btn-primary" disabled={saving || optionsLoading || !projects.length || !users.length}>
             {saving ? <LoaderCircle className="spin" size={17} /> : <Check size={17} />}{task ? 'Lưu thay đổi' : 'Tạo công việc'}
           </button>
         </div>

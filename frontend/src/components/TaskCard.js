@@ -6,9 +6,9 @@ function TaskCard({ task, onDragStart }) {
   const location = useLocation();
 
   return (
-    <article className="task-card" draggable onDragStart={(event) => onDragStart(event, task._id)}>
+    <article className="task-card card shadow-sm" draggable onDragStart={(event) => onDragStart(event, task._id)}>
       <div className="task-card-top">
-        <span className={`priority-badge ${task.priority}`}>{PRIORITIES.find((item) => item.value === task.priority)?.label || task.priority}</span>
+        <span className={`priority-badge badge ${task.priority}`}>{PRIORITIES.find((item) => item.value === task.priority)?.label || task.priority}</span>
         <Link className="icon-button card-menu" to={`/tasks/${task._id}`} state={{ backgroundLocation: location }} aria-label={`Xem ${task.title}`}><ArrowUpDown size={15} /></Link>
       </div>
       <Link className="task-card-link" to={`/tasks/${task._id}`} state={{ backgroundLocation: location }}><h4>{task.title}</h4></Link>

@@ -28,7 +28,7 @@ function TaskRoutes() {
     <>
       <Routes location={backgroundLocation || location}>
         <Route element={<AppLayout />}>
-          <Route path="/" />
+          <Route path="/" element={<Navigate to="/tasks/board" replace />} />
           <Route path="/tasks/board" element={<TaskBoardPage />} />
           <Route path="/tasks" element={<TaskListPage />} />
           <Route path="/tasks/new" element={<TaskFormModal />} />

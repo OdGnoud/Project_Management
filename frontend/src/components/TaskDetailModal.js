@@ -77,8 +77,8 @@ function TaskDetailModal() {
   if (error && !task)
     return (
       <ModalDialog title="Không thể tải công việc" onClose={close}>
-        <div className="modal-content">
-          <div className="error-banner" role="alert">
+        <div className="task-modal-content">
+          <div className="error-banner alert alert-danger" role="alert">
             {error}
           </div>
         </div>
@@ -104,11 +104,11 @@ function TaskDetailModal() {
       className="task-detail-modal"
     >
       {error && (
-        <div className="error-banner" role="alert">
+        <div className="error-banner alert alert-danger" role="alert">
           {error}
         </div>
       )}
-      <div className="modal-content">
+      <div className="task-modal-content">
         <h3>Mô tả</h3>
         <p className="detail-description">
           {task.description || "Chưa có mô tả cho công việc này."}
@@ -116,13 +116,13 @@ function TaskDetailModal() {
         <div className="detail-meta">
           <div>
             <span>Trạng thái</span>
-            <span className={`status-badge ${task.status}`}>
+            <span className={`status-badge badge ${task.status}`}>
               {status?.label || task.status}
             </span>
           </div>
           <div>
             <span>Độ ưu tiên</span>
-            <span className={`priority-badge ${task.priority}`}>
+            <span className={`priority-badge badge ${task.priority}`}>
               {priority?.label || task.priority}
             </span>
           </div>
@@ -143,7 +143,7 @@ function TaskDetailModal() {
           </div>
           <div className="detail-assignee-row">
             <span>Giao cho member</span>
-            <select
+            <select className="form-select"
               disabled={assigning}
               value={task.assignee?._id || task.assignee || ""}
               onChange={(event) => changeAssignee(event.target.value)}
@@ -158,11 +158,11 @@ function TaskDetailModal() {
           </div>
         </div>
         <div className="detail-actions">
-          <button className="secondary-button danger-button" onClick={remove}>
+          <button className="secondary-button btn btn-outline-danger danger-button" onClick={remove}>
             Xóa
           </button>
           <Link
-            className="primary-button"
+            className="primary-button btn btn-primary"
             to={`/tasks/${id}/edit`}
             state={backgroundLocation ? { backgroundLocation } : undefined}
           >
