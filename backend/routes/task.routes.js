@@ -1,4 +1,5 @@
 const express = require('express');
+const { authenticate, requireRole } = require('./auth.middleware');
 const {
     list,
     create,
@@ -13,6 +14,8 @@ const {
 } = require('../controllers/task.controller');
 
 const router = express.Router();
+
+router.use(authenticate, requireRole(['manager', 'admin']));
 
 router.get('/', list);
 router.get('/options', options);
