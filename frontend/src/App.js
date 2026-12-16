@@ -1,10 +1,16 @@
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
-import AppLayout from './components/AppLayout';
-import TaskDetailModal from './components/TaskDetailModal';
-import TaskFormModal from './components/TaskFormModal';
-import TaskBoardPage from './pages/TaskBoardPage';
-import TaskListPage from './pages/TaskListPage';
-import './App.css';
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router";
+import AppLayout from "./components/AppLayout";
+import TaskDetailModal from "./components/TaskDetailModal";
+import TaskFormModal from "./components/TaskFormModal";
+import TaskBoardPage from "./pages/TaskBoardPage";
+import TaskListPage from "./pages/TaskListPage";
+import "./App.css";
 
 function App() {
   return (
@@ -22,7 +28,7 @@ function TaskRoutes() {
     <>
       <Routes location={backgroundLocation || location}>
         <Route element={<AppLayout />}>
-          <Route path="/" element={<Navigate to="/tasks/board" replace />} />
+          <Route path="/" />
           <Route path="/tasks/board" element={<TaskBoardPage />} />
           <Route path="/tasks" element={<TaskListPage />} />
           <Route path="/tasks/new" element={<TaskFormModal />} />
