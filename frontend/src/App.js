@@ -50,7 +50,8 @@ function RequireAuth({ children }) {
   const token = localStorage.getItem("projectToken");
   let role = "";
   try {
-    role = JSON.parse(localStorage.getItem("projectUser") || "null")?.role || "";
+    role =
+      JSON.parse(localStorage.getItem("projectUser") || "null")?.role || "";
   } catch (error) {
     return <Navigate to="/" replace />;
   }
@@ -78,7 +79,13 @@ function TaskRoutes() {
         <Route path="/" element={<ProjectApp />} />
 
         {/* TASK MANAGEMENT */}
-        <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
+        <Route
+          element={
+            <RequireAuth>
+              <AppLayout />
+            </RequireAuth>
+          }
+        >
           <Route path="/tasks/board" element={<TaskBoardPage />} />
           <Route path="/tasks" element={<TaskListPage />} />
           <Route path="/tasks/new" element={<TaskFormModal />} />
@@ -297,10 +304,13 @@ function ProjectApp() {
 
     try {
       const isEditing = Boolean(editingId);
-      const result = await request(isEditing ? `/projects/${editingId}` : "/projects", {
-        method: editingId ? "PUT" : "POST",
-        body: JSON.stringify(form),
-      });
+      const result = await request(
+        isEditing ? `/projects/${editingId}` : "/projects",
+        {
+          method: editingId ? "PUT" : "POST",
+          body: JSON.stringify(form),
+        },
+      );
 
       clearForm();
 
@@ -523,10 +533,6 @@ function ProjectApp() {
 
         <Button as={Link} to="/tasks/board" variant="outline-primary">
           Kanban Board
-        </Button>
-
-        <Button as={Link} to="/tasks" variant="outline-primary">
-          Task List
         </Button>
       </div>
 
