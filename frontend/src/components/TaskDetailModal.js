@@ -61,7 +61,7 @@ function TaskDetailModal() {
     setError("");
     try {
       await assignTask(id, assignee);
-      setTask(await getTask(id));
+      setTask(await getTask(id)); // cập nhật lại mới nhất
     } catch (requestError) {
       setError(getErrorMessage(requestError));
     } finally {
