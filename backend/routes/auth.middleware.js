@@ -32,6 +32,7 @@ const createToken = (user) => {
     const header = encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
     const payload = encode(JSON.stringify({
         sub: user._id.toString(),
+        version: user.tokenVersion,
         iat: now,
         exp: now + getExpirySeconds(),
     }));
@@ -68,6 +69,7 @@ const verifyToken = (token) => {
     }
 
     if (header.alg !== 'HS256' || typeof payload.sub !== 'string' ||
+        typeof payload.version !== 'number' ||
         typeof payload.exp !== 'number' || payload.exp <= Date.now() / 1000) {
         return null;
     }
@@ -96,7 +98,7 @@ const authenticate = async (req, res, next) => {
         }
 
         const user = await User.findById(payload.sub);
-        if (!user || user.isLocked) {
+        if (!user || user.isLocked || user.tokenVersion !== payload.version) {
             return res.status(401).json({ error: 'Tài khoản không tồn tại hoặc đã bị khóa' });
         }
 
@@ -108,7 +110,8 @@ const authenticate = async (req, res, next) => {
 };
 
 const requireRole = (role) => (req, res, next) => {
-    if (!req.user || req.user.role !== role) {
+    const allowedRoles = Array.isArray(role) ? role : [role];
+    if (!req.user || !allowedRoles.includes(req.user.role)) {
         return res.status(403).json({ error: 'Bạn không có quyền thực hiện thao tác này' });
     }
     return next();
