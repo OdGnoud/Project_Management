@@ -14,6 +14,7 @@ const activitySchema = new mongoose.Schema(
                 'task_deadline_changed',
                 'task_deleted',
                 'comment_added',
+                'comment_deleted',
                 'project_created',
                 'project_updated',
                 'project_member_added',

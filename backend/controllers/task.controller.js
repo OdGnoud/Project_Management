@@ -2,8 +2,10 @@ const mongoose = require("mongoose");
 const Task = require("../models/task.model");
 const Project = require("../models/project.model");
 const User = require("../models/user.model");
+const { logActivity } = require("./activity.controller");
 
 const STATUSES = ["todo", "in_progress", "review", "done"];
+const MEMBER_STATUSES = ["todo", "in_progress", "review"];
 const PRIORITIES = ["low", "medium", "high", "urgent"];
 const SORT_FIELDS = [
   "title",
@@ -18,6 +20,19 @@ const PAGE_SIZE_MAX = 50;
 
 const isValidId = (value) =>
   typeof value === "string" && mongoose.Types.ObjectId.isValid(value);
+
+const logTaskActivity = (task, req, action, description, metadata = {}) => {
+  const userId = req.user?._id || task.createdBy;
+  if (!userId || !task.project) return Promise.resolve(null);
+  return logActivity({
+    action,
+    description,
+    user: userId,
+    project: task.project,
+    task: task._id,
+    metadata,
+  });
+};
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -218,6 +233,12 @@ const create = async (req, resp) => {
       deadline,
       order,
     });
+    await logTaskActivity(
+      task,
+      req,
+      "task_created",
+      `Đã tạo task "${task.title}"`,
+    );
     return resp.status(201).json(task);
   } catch (error) {
     return sendError(resp, error);
@@ -278,6 +299,13 @@ const update = async (req, resp) => {
 
     Object.assign(task, updates); // sao chép các trường dữ liệu từ updates sang task
     await task.save();
+    await logTaskActivity(
+      task,
+      req,
+      "task_updated",
+      `Đã cập nhật task "${task.title}"`,
+      { fields },
+    );
     return resp.status(200).json(task);
   } catch (error) {
     return sendError(resp, error);
@@ -314,6 +342,15 @@ const assign = async (req, resp) => {
     }
     task.assignee = assignee;
     await task.save();
+    await logTaskActivity(
+      task,
+      req,
+      "task_assigned",
+      assignee
+        ? `Đã giao task "${task.title}"`
+        : `Đã bỏ giao task "${task.title}"`,
+      { assignee },
+    );
     return resp.status(200).json(task);
   } catch (error) {
     return sendError(resp, error);
@@ -329,8 +366,37 @@ const updateStatus = async (req, resp) => {
     if (!STATUSES.includes(status)) {
       return resp.status(400).json({ message: `Status không hợp lệ` });
     }
+
+    if (req.user?.role === "member") {
+      const isAssignee =
+        task.assignee && String(task.assignee) === String(req.user._id);
+      if (!isAssignee) {
+        return resp.status(403).json({
+          message: "Bạn chỉ được cập nhật trạng thái cho task được giao cho mình",
+        });
+      }
+      if (task.status === "done") {
+        return resp.status(403).json({
+          message: "Task đã được duyệt hoàn thành, chỉ Manager/Admin mới có thể mở lại",
+        });
+      }
+      if (!MEMBER_STATUSES.includes(status)) {
+        return resp.status(403).json({
+          message:
+            "Member chỉ được chuyển trạng thái tối đa tới Review; Manager/Admin sẽ duyệt sang Done",
+        });
+      }
+    }
+
     task.status = status;
     await task.save();
+    await logTaskActivity(
+      task,
+      req,
+      "task_status_changed",
+      `Đã đổi trạng thái task "${task.title}" sang "${status}"`,
+      { status },
+    );
     return resp.status(200).json(task);
   } catch (error) {
     return sendError(resp, error);
@@ -348,6 +414,13 @@ const updatePriority = async (req, resp) => {
     }
     task.priority = priority;
     await task.save();
+    await logTaskActivity(
+      task,
+      req,
+      "task_priority_changed",
+      `Đã đổi độ ưu tiên task "${task.title}" sang "${priority}"`,
+      { priority },
+    );
     return resp.status(200).json(task);
   } catch (error) {
     return sendError(resp, error);
@@ -371,6 +444,15 @@ const updateDeadline = async (req, resp) => {
     }
     task.deadline = deadline;
     await task.save();
+    await logTaskActivity(
+      task,
+      req,
+      "task_deadline_changed",
+      deadline
+        ? `Đã cập nhật deadline task "${task.title}"`
+        : `Đã xóa deadline task "${task.title}"`,
+      { deadline },
+    );
     return resp.status(200).json(task);
   } catch (error) {
     return sendError(resp, error);
