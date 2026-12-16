@@ -10,33 +10,19 @@ import { Link, useLocation, useSearchParams } from "react-router";
 import { getTasks, updateTaskStatus } from "../api/tasks";
 import PageHeader from "../components/PageHeader";
 import TaskCard from "../components/TaskCard";
-import TaskFilters from "../components/TaskFilters";
 import { getErrorMessage, STATUSES } from "../constants/tasks";
-
-const initialFilters = {
-  search: "",
-  status: "",
-  priority: "",
-  deadlineFrom: "",
-  deadlineTo: "",
-  sortBy: "createdAt",
-  sortOrder: "desc",
-};
 
 function TaskBoardPage() {
   const location = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const [tasks, setTasks] = useState([]);
-  const [filters, setFilters] = useState(() => ({
-    ...initialFilters,
-    project: searchParams.get("project") || "",
-  }));
+  const [project, setProject] = useState(() => searchParams.get("project") || "");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [draggedTask, setDraggedTask] = useState("");
 
   const loadTasks = useCallback(async () => {
-    if (!filters.project) {
+    if (!project) {
       setTasks([]);
       setLoading(false);
       return;
@@ -44,11 +30,11 @@ function TaskBoardPage() {
     setLoading(true);
     setError("");
     try {
-      const firstPage = await getTasks({ ...filters, page: 1, limit: 50 });
+      const firstPage = await getTasks({ project, page: 1, limit: 50 });
       const remainingPages = await Promise.all(
         Array.from(
           { length: firstPage.pagination.totalPages - 1 },
-          (_, index) => getTasks({ ...filters, page: index + 2, limit: 50 }),
+          (_, index) => getTasks({ project, page: index + 2, limit: 50 }),
         ),
       );
       setTasks([
@@ -61,7 +47,7 @@ function TaskBoardPage() {
     } finally {
       setLoading(false);
     }
-  }, [filters]);
+  }, [project]);
 
   useEffect(() => {
     if (!location.state?.backgroundLocation) loadTasks();
@@ -69,20 +55,8 @@ function TaskBoardPage() {
 
   useEffect(() => {
     const project = searchParams.get("project") || "";
-    setFilters((current) =>
-      current.project === project ? current : { ...current, project },
-    );
+    setProject((current) => (current === project ? current : project));
   }, [searchParams]);
-
-  const changeFilter = (key, value) => {
-    setFilters((current) => ({ ...current, [key]: value }));
-    if (key === "project") {
-      const nextParams = new URLSearchParams(searchParams);
-      if (value) nextParams.set("project", value);
-      else nextParams.delete("project");
-      setSearchParams(nextParams);
-    }
-  };
   const moveTask = async (id, status) => {
     const task = tasks.find((item) => item._id === id);
     if (!task || task.status === status) return;
@@ -120,11 +94,6 @@ function TaskBoardPage() {
             </Link>
           </div>
         </div>
-        <TaskFilters
-          filters={filters}
-          onChange={changeFilter}
-          includeSort={false}
-        />
         {error && (
           <div className="error-banner alert alert-danger" role="alert">
             <CircleAlert size={17} />
@@ -169,7 +138,7 @@ function TaskBoardPage() {
                       state={{
                         backgroundLocation: location,
                         initialStatus: status.value,
-                        initialProject: filters.project,
+                        initialProject: project,
                       }}
                       aria-label={`Tạo task ${status.label}`}
                     >
