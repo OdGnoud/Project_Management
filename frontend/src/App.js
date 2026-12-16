@@ -853,4 +853,46 @@ function ProjectApp() {
   );
 }
 
+function AuthenticatedLayout() {
+  return (
+    <>
+      <AccountNavigation />
+      <Outlet />
+    </>
+  );
+}
+
+function ProjectRoute() {
+  const { token, user } = useAuth();
+  return <ProjectsPage token={token} user={user} />;
+}
+
+function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route element={<RequireAuth />}>
+        <Route element={<AuthenticatedLayout />}>
+          <Route path="/" element={<ProjectRoute />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/change-password" element={<ChangePasswordPage />} />
+          <Route element={<RequireAuth admin />}>
+            <Route path="/admin/users" element={<AdminUsersPage />} />
+          </Route>
+        </Route>
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <AppRoutes />
+    </AuthProvider>
+  );
+}
+
 export default App;
