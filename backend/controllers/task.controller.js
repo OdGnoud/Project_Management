@@ -85,24 +85,6 @@ const list = async (req, resp) => {
   try {
     const pageValue = req.query.page ?? "1";
     const limitValue = req.query.limit ?? "10";
-    if (
-      typeof pageValue !== "string" ||
-      !/^\d+$/.test(pageValue) ||
-      Number(pageValue) < 1 ||
-      !Number.isSafeInteger(Number(pageValue))
-    ) {
-      return resp.status(400).json({ message: "page phải là số nguyên dương" });
-    }
-    if (
-      typeof limitValue !== "string" ||
-      !/^\d+$/.test(limitValue) ||
-      Number(limitValue) < 1 ||
-      !Number.isSafeInteger(Number(limitValue))
-    ) {
-      return resp
-        .status(400)
-        .json({ message: "limit phải là số nguyên dương" });
-    }
 
     const page = Number(pageValue);
     const limit = Math.min(Number(limitValue), PAGE_SIZE_MAX);
@@ -155,41 +137,6 @@ const list = async (req, resp) => {
     if (search) {
       const searchPattern = new RegExp(escapeRegex(search), "i");
       filters.$or = [{ title: searchPattern }, { description: searchPattern }];
-    }
-
-    if (deadlineFrom || deadlineTo) {
-      const deadlineFilter = {};
-      if (deadlineFrom) {
-        const from = new Date(deadlineFrom);
-        if (Number.isNaN(from.getTime())) {
-          return resp
-            .status(400)
-            .json({ message: "deadlineFrom không phải ngày hợp lệ" });
-        }
-        deadlineFilter.$gte = from;
-      }
-      if (deadlineTo) {
-        const to = new Date(deadlineTo);
-        if (Number.isNaN(to.getTime())) {
-          return resp
-            .status(400)
-            .json({ message: "deadlineTo không phải ngày hợp lệ" });
-        }
-        if (/^\d{4}-\d{2}-\d{2}$/.test(deadlineTo)) {
-          to.setUTCHours(23, 59, 59, 999);
-        }
-        deadlineFilter.$lte = to;
-      }
-      if (
-        deadlineFilter.$gte &&
-        deadlineFilter.$lte &&
-        deadlineFilter.$gte > deadlineFilter.$lte
-      ) {
-        return resp
-          .status(400)
-          .json({ message: "deadlineFrom phải trước hoặc bằng deadlineTo" });
-      }
-      filters.deadline = deadlineFilter;
     }
 
     const sortBy = req.query.sortBy ?? "createdAt";
