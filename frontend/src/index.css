@@ -1,0 +1,21 @@
+html {
+  min-width: 360px;
+  background: #f7f9fc;
+}
+
+body {
+  margin: 0;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #78a5f4;
+  outline-offset: 2px;
+}
+
+::selection {
+  background: #dce9ff;
+  color: #234f9e;
+}
