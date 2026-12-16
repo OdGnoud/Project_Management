@@ -3,26 +3,20 @@ import { CircleAlert, LayoutGrid, List, LoaderCircle, ChevronLeft, ChevronRight 
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { getTasks } from '../api/tasks';
 import PageHeader from '../components/PageHeader';
-import TaskFilters from '../components/TaskFilters';
 import { formatDate, getErrorMessage, getName, PRIORITIES, STATUSES } from '../constants/tasks';
-
-const initialFilters = { search: '', status: '', priority: '', deadlineFrom: '', deadlineTo: '', sortBy: 'createdAt', sortOrder: 'desc' };
 
 function TaskListPage() {
   const location = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const [tasks, setTasks] = useState([]);
-  const [filters, setFilters] = useState(() => ({
-    ...initialFilters,
-    project: searchParams.get('project') || '',
-  }));
+  const [project, setProject] = useState(() => searchParams.get('project') || '');
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const loadTasks = useCallback(async () => {
-    if (!filters.project) {
+    if (!project) {
       setTasks([]);
       setPagination({ total: 0, totalPages: 1 });
       setLoading(false);
@@ -31,7 +25,7 @@ function TaskListPage() {
     setLoading(true);
     setError('');
     try {
-      const response = await getTasks({ ...filters, page, limit: 10 });
+      const response = await getTasks({ project, page, limit: 10 });
       setTasks(response.data);
       setPagination(response.pagination);
     } catch (requestError) {
@@ -40,7 +34,7 @@ function TaskListPage() {
     } finally {
       setLoading(false);
     }
-  }, [filters, page]);
+  }, [project, page]);
 
   useEffect(() => {
     if (!location.state?.backgroundLocation) loadTasks();
@@ -48,24 +42,13 @@ function TaskListPage() {
 
   useEffect(() => {
     const project = searchParams.get('project') || '';
-    setFilters((current) => current.project === project ? current : { ...current, project });
+    setProject((current) => current === project ? current : project);
     setPage(1);
   }, [searchParams]);
 
-  const changeFilter = (key, value) => {
-    setPage(1);
-    setFilters((current) => ({ ...current, [key]: value }));
-    if (key === 'project') {
-      const nextParams = new URLSearchParams(searchParams);
-      if (value) nextParams.set('project', value);
-      else nextParams.delete('project');
-      setSearchParams(nextParams);
-    }
-  };
-
   return (
     <section className="page-content">
-      <PageHeader title="Task List" subtitle="Tìm kiếm, lọc và sắp xếp công việc trong dự án đang chọn." />
+      <PageHeader title="Task List" subtitle="Xem công việc trong dự án đang chọn." />
       <section className="tasks-panel card shadow-sm">
         <div className="panel-heading">
           <div><h2>Danh sách công việc</h2><p>{pagination.total} công việc trong dự án này</p></div>
@@ -74,7 +57,6 @@ function TaskListPage() {
             <Link className="active" to={`/tasks${location.search}`}><List size={16} />Danh sách</Link>
           </div>
         </div>
-        <TaskFilters filters={filters} onChange={changeFilter} />
         {error && <div className="error-banner alert alert-danger" role="alert"><CircleAlert size={17} /><span>{error}</span><button onClick={() => setError('')} aria-label="Đóng thông báo">×</button></div>}
         {loading ? <div className="loading-state"><LoaderCircle className="spin" size={24} />Đang tải công việc...</div> : (
           <div className="table-wrap table-responsive">
