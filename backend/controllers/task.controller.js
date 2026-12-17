@@ -154,6 +154,23 @@ const list = async (req, resp) => {
       filters.$or = [{ title: searchPattern }, { description: searchPattern }];
     }
 
+    if (req.user.role === "member") {
+      const projectIds = await Project.find({
+        "members.user": req.user._id,
+      }).distinct("_id");
+      if (
+        projectId &&
+        !projectIds.some(
+          (accessibleProjectId) => String(accessibleProjectId) === projectId,
+        )
+      ) {
+        return resp
+          .status(403)
+          .json({ message: "Bạn không có quyền truy cập Project này" });
+      }
+      filters.project = projectId || { $in: projectIds };
+    }
+
     const sortBy = req.query.sortBy ?? "createdAt";
     const sortOrder = req.query.sortOrder ?? "desc";
     if (typeof sortBy !== "string" || !SORT_FIELDS.includes(sortBy)) {
@@ -250,6 +267,17 @@ const detail = async (req, resp) => {
   try {
     const task = await loadTask(req, resp);
     if (!task) return;
+    if (
+      req.user.role === "member" &&
+      !(await Project.exists({
+        _id: task.project,
+        "members.user": req.user._id,
+      }))
+    ) {
+      return resp
+        .status(403)
+        .json({ message: "Bạn không có quyền truy cập Project này" });
+    }
     await task.populate([
       { path: "project", select: "name status" },
       { path: "assignee", select: "name email" },
@@ -461,12 +489,16 @@ const updateDeadline = async (req, resp) => {
 
 const options = async (req, resp) => {
   try {
+    const projectFilter =
+      req.user.role === "member" ? { "members.user": req.user._id } : {};
     const [projects, users] = await Promise.all([
-      Project.find()
+      Project.find(projectFilter)
         .select("name members")
         .populate("members.user", "name email")
         .sort({ name: 1 }),
-      User.find().select("name").sort({ name: 1 }),
+      req.user.role === "member"
+        ? Promise.resolve([])
+        : User.find().select("name").sort({ name: 1 }),
     ]);
 
     return resp.status(200).json({ projects, users });

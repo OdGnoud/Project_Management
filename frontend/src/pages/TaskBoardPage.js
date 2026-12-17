@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CircleAlert,
   LayoutGrid,
@@ -7,21 +7,26 @@ import {
   Plus,
 } from "lucide-react";
 import { Link, useLocation, useSearchParams } from "react-router";
+import { useAuth } from "../auth";
 import { getTasks, updateTaskStatus } from "../api/tasks";
 import PageHeader from "../components/PageHeader";
 import TaskCard from "../components/TaskCard";
 import { getErrorMessage, STATUSES } from "../constants/tasks";
 
 function TaskBoardPage() {
+  const { user } = useAuth();
+  const canManageTasks = ["manager", "admin"].includes(user?.role);
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [tasks, setTasks] = useState([]);
-  const [project, setProject] = useState(() => searchParams.get("project") || "");
+  const project = searchParams.get("project") || "";
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [draggedTask, setDraggedTask] = useState("");
+  const requestId = useRef(0);
 
   const loadTasks = useCallback(async () => {
+    const currentRequestId = ++requestId.current;
     if (!project) {
       setTasks([]);
       setLoading(false);
@@ -37,15 +42,17 @@ function TaskBoardPage() {
           (_, index) => getTasks({ project, page: index + 2, limit: 50 }),
         ),
       );
+      if (currentRequestId !== requestId.current) return;
       setTasks([
         ...firstPage.data,
         ...remainingPages.flatMap(({ data }) => data),
       ]);
     } catch (requestError) {
+      if (currentRequestId !== requestId.current) return;
       setError(getErrorMessage(requestError));
       setTasks([]);
     } finally {
-      setLoading(false);
+      if (currentRequestId === requestId.current) setLoading(false);
     }
   }, [project]);
 
@@ -53,15 +60,13 @@ function TaskBoardPage() {
     if (!location.state?.backgroundLocation) loadTasks();
   }, [loadTasks, location.key, location.state?.backgroundLocation]);
 
-  useEffect(() => {
-    const project = searchParams.get("project") || "";
-    setProject((current) => (current === project ? current : project));
-  }, [searchParams]);
   const moveTask = async (id, status) => {
     const task = tasks.find((item) => item._id === id);
     if (!task || task.status === status) return;
-    setTasks((current) =>
-      current.map((item) => (item._id === id ? { ...item, status } : item)),
+    setTasks(
+      // thực hiện ở frontend trước
+      (current) =>
+        current.map((item) => (item._id === id ? { ...item, status } : item)),
     );
     try {
       await updateTaskStatus(id, status);
@@ -77,6 +82,7 @@ function TaskBoardPage() {
       <PageHeader
         title="Task Board"
         subtitle="Kéo thả công việc để cập nhật tiến độ dự án."
+        showAction={canManageTasks}
       />
       <section className="tasks-panel card shadow-sm">
         <div className="panel-heading">
@@ -122,7 +128,7 @@ function TaskBoardPage() {
                   onDrop={(event) => {
                     event.preventDefault();
                     moveTask(
-                      draggedTask || event.dataTransfer.getData("text/plain"),
+                      draggedTask || event.dataTransfer.getData("text/plain"), // lấy dữ liệu từ data
                       status.value,
                     );
                     setDraggedTask("");
@@ -132,24 +138,27 @@ function TaskBoardPage() {
                     <span className={`column-dot ${status.value}`} />
                     <h3>{status.label}</h3>
                     <span className="column-count">{columnTasks.length}</span>
-                    <Link
-                      className="icon-button column-add"
-                      to="/tasks/new"
-                      state={{
-                        backgroundLocation: location,
-                        initialStatus: status.value,
-                        initialProject: project,
-                      }}
-                      aria-label={`Tạo task ${status.label}`}
-                    >
-                      <Plus size={17} />
-                    </Link>
+                    {canManageTasks && (
+                      <Link
+                        className="icon-button column-add"
+                        to="/tasks/new"
+                        state={{
+                          backgroundLocation: location,
+                          initialStatus: status.value,
+                          initialProject: project,
+                        }}
+                        aria-label={`Tạo task ${status.label}`}
+                      >
+                        <Plus size={17} />
+                      </Link>
+                    )}
                   </div>
                   <div className="column-cards">
                     {columnTasks.map((task) => (
                       <TaskCard
                         key={task._id}
                         task={task}
+                        draggable={canManageTasks}
                         onDragStart={(event, id) => {
                           setDraggedTask(id);
                           event.dataTransfer.setData("text/plain", id);

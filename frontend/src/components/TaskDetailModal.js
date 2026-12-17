@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AlignLeft, CalendarDays, LoaderCircle } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { useAuth } from "../auth";
 import { assignTask, deleteTask, getTask, getTaskOptions } from "../api/tasks";
 import {
   formatDate,
@@ -12,6 +13,8 @@ import {
 import ModalDialog from "./ModalDialog";
 
 function TaskDetailModal() {
+  const { user } = useAuth();
+  const canManageTasks = ["manager", "admin"].includes(user?.role);
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -27,16 +30,22 @@ function TaskDetailModal() {
     setTask(null);
     setMembers([]);
     setError("");
-    Promise.all([getTask(id), getTaskOptions()])
+    const requests = [getTask(id)];
+    if (canManageTasks) requests.push(getTaskOptions());
+    Promise.all(requests)
       .then(([taskData, options]) => {
         if (!active) return;
         setTask(taskData);
-        const project = options.projects.find(
-          (item) => item._id === (taskData.project?._id || taskData.project),
-        );
-        setMembers(
-          project?.members?.map((member) => member.user).filter(Boolean) || [],
-        );
+        if (options) {
+          if (options) {
+            const project = options.projects.find(
+              (item) => item._id === (taskData.project?._id || taskData.project),
+            );
+            setMembers(
+              project?.members?.map((member) => member.user).filter(Boolean) || [],
+            );
+          }
+        }
       })
       .catch((requestError) => {
         if (active) setError(getErrorMessage(requestError));
@@ -44,7 +53,7 @@ function TaskDetailModal() {
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [canManageTasks, id]);
 
   const remove = async () => {
     if (!window.confirm("Bạn có chắc muốn xóa công việc này?")) return;
@@ -137,38 +146,44 @@ function TaskDetailModal() {
             <strong>{getName(task.createdBy) || "Không rõ"}</strong>
           </div>
           <div className="detail-assignee-row">
-            <span>Giao cho member</span>
-            <select
-              className="form-select"
-              disabled={assigning}
-              value={task.assignee?._id || task.assignee || ""}
-              onChange={(event) => changeAssignee(event.target.value)}
-            >
-              <option value="">Chưa giao</option>
-              {members.map((member) => (
-                <option key={member._id} value={member._id}>
-                  {member.name}
-                </option>
-              ))}
-            </select>
+            <span>{canManageTasks ? "Giao cho member" : "Người phụ trách"}</span>
+            {canManageTasks ? (
+              <select
+                className="form-select"
+                disabled={assigning}
+                value={task.assignee?._id || task.assignee || ""}
+                onChange={(event) => changeAssignee(event.target.value)}
+              >
+                <option value="">Chưa giao</option>
+                {members.map((member) => (
+                  <option key={member._id} value={member._id}>
+                    {member.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <strong>{getName(task.assignee) || "Chưa giao"}</strong>
+            )}
           </div>
         </div>
-        <div className="detail-actions">
-          <button
-            className="secondary-button btn btn-outline-danger danger-button"
-            onClick={remove}
-          >
-            Xóa
-          </button>
-          <Link
-            className="primary-button btn btn-primary"
-            to={`/tasks/${id}/edit`}
-            state={backgroundLocation ? { backgroundLocation } : undefined}
-          >
-            <AlignLeft size={17} />
-            Chỉnh sửa
-          </Link>
-        </div>
+        {canManageTasks && (
+          <div className="detail-actions">
+            <button
+              className="secondary-button btn btn-outline-danger danger-button"
+              onClick={remove}
+            >
+              Xóa
+            </button>
+            <Link
+              className="primary-button btn btn-primary"
+              to={`/tasks/${id}/edit`}
+              state={backgroundLocation ? { backgroundLocation } : undefined}
+            >
+              <AlignLeft size={17} />
+              Chỉnh sửa
+            </Link>
+          </div>
+        )}
       </div>
     </ModalDialog>
   );

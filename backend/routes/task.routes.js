@@ -20,12 +20,13 @@ router.use(authenticate);
 // Member được cập nhật trạng thái cho task của mình (tới review); manager/admin toàn quyền
 router.patch('/:id/status', updateStatus);
 
-router.use(requireRole(['manager', 'admin']));
-
 router.get('/', list);
 router.get('/options', options);
-router.post('/', create);
 router.get('/:id', detail);
+
+router.use(requireRole(['manager', 'admin']));
+
+router.post('/', create);
 router.patch('/:id', update);
 router.delete('/:id', remove);
 router.patch('/:id/assignee', assign);

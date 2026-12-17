@@ -49,8 +49,16 @@ const statusNames = {
 
 function RequireTaskRole() {
   const { user } = useAuth();
-  if (!user || !["manager", "admin"].includes(user.role)) {
+  if (!user || !["manager", "admin", "member"].includes(user.role)) {
     return <Navigate to="/" replace />;
+  }
+  return <Outlet />;
+}
+
+function RequireTaskManager() {
+  const { user } = useAuth();
+  if (!user || !["manager", "admin"].includes(user.role)) {
+    return <Navigate to="/tasks/board" replace />;
   }
   return <Outlet />;
 }
@@ -222,10 +230,9 @@ function ProjectsPage({ token, user }) {
 
   const handleRemoveMember = async (userId) => {
     try {
-      await apiRequest(
-        `/projects/${selectedProject._id}/members/${userId}`,
-        { method: "DELETE" },
-      );
+      await apiRequest(`/projects/${selectedProject._id}/members/${userId}`, {
+        method: "DELETE",
+      });
       setMembers(members.filter((member) => member.user._id !== userId));
 
       const availableResult = await apiRequest(
@@ -571,9 +578,11 @@ function AppRoutes() {
               <Route element={<AppLayout />}>
                 <Route path="/tasks/board" element={<TaskBoardPage />} />
                 <Route path="/tasks" element={<TaskListPage />} />
-                <Route path="/tasks/new" element={<TaskFormModal />} />
                 <Route path="/tasks/:id" element={<TaskDetailModal />} />
-                <Route path="/tasks/:id/edit" element={<TaskFormModal />} />
+                <Route element={<RequireTaskManager />}>
+                  <Route path="/tasks/new" element={<TaskFormModal />} />
+                  <Route path="/tasks/:id/edit" element={<TaskFormModal />} />
+                </Route>
               </Route>
             </Route>
           </Route>
@@ -586,9 +595,11 @@ function AppRoutes() {
         <Routes>
           <Route element={<RequireAuth />}>
             <Route element={<RequireTaskRole />}>
-              <Route path="/tasks/new" element={<TaskFormModal />} />
               <Route path="/tasks/:id" element={<TaskDetailModal />} />
-              <Route path="/tasks/:id/edit" element={<TaskFormModal />} />
+              <Route element={<RequireTaskManager />}>
+                <Route path="/tasks/new" element={<TaskFormModal />} />
+                <Route path="/tasks/:id/edit" element={<TaskFormModal />} />
+              </Route>
             </Route>
           </Route>
         </Routes>

@@ -440,7 +440,7 @@ export function AccountNavigation() {
         <Link to="/">Projects</Link>
         <Link to="/dashboard">Dashboard</Link>
         <Link to="/collaboration">Collaboration</Link>
-        {(user?.role === 'manager' || user?.role === 'admin') && (
+        {['manager', 'admin', 'member'].includes(user?.role) && (
           <Link to="/tasks/board">Kanban Board</Link>
         )}
         <Link to="/profile">Hồ sơ</Link>

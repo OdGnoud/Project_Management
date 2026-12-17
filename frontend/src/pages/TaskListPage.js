@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CircleAlert, LayoutGrid, List, LoaderCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router';
+import { useAuth } from '../auth';
 import { getTasks } from '../api/tasks';
 import PageHeader from '../components/PageHeader';
 import { formatDate, getErrorMessage, getName, PRIORITIES, STATUSES } from '../constants/tasks';
 
 function TaskListPage() {
+  const { user } = useAuth();
+  const canManageTasks = ['manager', 'admin'].includes(user?.role);
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [tasks, setTasks] = useState([]);
@@ -48,7 +51,7 @@ function TaskListPage() {
 
   return (
     <section className="page-content">
-      <PageHeader title="Task List" subtitle="Xem công việc trong dự án đang chọn." />
+      <PageHeader title="Task List" subtitle="Xem công việc trong dự án đang chọn." showAction={canManageTasks} />
       <section className="tasks-panel card shadow-sm">
         <div className="panel-heading">
           <div><h2>Danh sách công việc</h2><p>{pagination.total} công việc trong dự án này</p></div>
